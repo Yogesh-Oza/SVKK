@@ -1,8 +1,9 @@
-import { NotificationType } from "@prisma/client";
+import { NotificationType, type Prisma } from "@prisma/client";
 import type { Env } from "../../config/env.js";
 import { prisma } from "../../lib/prisma.js";
+import { fetchLatestPolicyIdsUnderInsuredParty } from "../../modules/policy/renewal-pending.js";
 import type { AppLogger } from "../../utils/logger.js";
-import { sendEmail, isEmailConfigured } from "../email/email.service.js";
+import { sendEmail } from "../email/email.service.js";
 import { writeEmailActivityLog } from "../email/email-activity-log.service.js";
 import { renderEmailTemplate } from "../email/email-template.service.js";
 import {
@@ -11,44 +12,77 @@ import {
 } from "../email/email-template-catalog.js";
 import { formatDateDmy, policyDocumentLinkHtml, resolveNotificationLinks } from "./policy-url.js";
 
-function utcDayStart(d: Date): Date {
+export function utcDayStart(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
 }
 
-function addUtcDays(d: Date, days: number): Date {
+export function addUtcDays(d: Date, days: number): Date {
   const x = new Date(d);
   x.setUTCDate(x.getUTCDate() + days);
   return x;
 }
 
+/**
+ * Policy years eligible for a renewal reminder at `offsetDays`.
+ * - Only latest-under-SVKK policies (older siblings are already renewed).
+ * - Skip if the same policy already has a later year end (coverage extended).
+ */
+export function buildRenewalReminderYearWhere(opts: {
+  offsetDays: number;
+  today: Date;
+  latestPolicyIds: string[];
+}): Prisma.PolicyYearWhereInput {
+  const targetEnd = addUtcDays(opts.today, opts.offsetDays);
+  const targetStart = new Date(targetEnd);
+  const targetEndDay = new Date(
+    Date.UTC(
+      targetEnd.getUTCFullYear(),
+      targetEnd.getUTCMonth(),
+      targetEnd.getUTCDate(),
+      23,
+      59,
+      59,
+      999,
+    ),
+  );
+
+  return {
+    deletedAt: null,
+    policyEnd: { gte: targetStart, lte: targetEndDay },
+    policy: {
+      deletedAt: null,
+      id: { in: opts.latestPolicyIds },
+    },
+    NOT: {
+      policy: {
+        years: {
+          some: {
+            deletedAt: null,
+            policyEnd: { gt: targetEndDay },
+          },
+        },
+      },
+    },
+    renewalReminderLogs: { none: { offsetDays: opts.offsetDays } },
+  };
+}
+
 export async function runRenewalReminderJob(env: Env, log: AppLogger): Promise<void> {
   const today = utcDayStart(new Date());
+  // Same SVKK rule as dashboard: only the latest policy is due for renewal.
+  // Older policies under the same insured party are already "renewed".
+  const latestPolicyIds = await fetchLatestPolicyIdsUnderInsuredParty();
+  if (latestPolicyIds.length === 0) {
+    log.info("renewal reminders skipped (no latest policies)");
+    return;
+  }
 
   for (const offsetDays of RENEWAL_OFFSET_DAYS) {
-    const targetEnd = addUtcDays(today, offsetDays);
-    const targetStart = new Date(targetEnd);
-    const targetEndDay = new Date(
-      Date.UTC(
-        targetEnd.getUTCFullYear(),
-        targetEnd.getUTCMonth(),
-        targetEnd.getUTCDate(),
-        23,
-        59,
-        59,
-        999,
-      ),
-    );
-
     const templateId = renewalTemplateIdForOffset(offsetDays);
     if (!templateId) continue;
 
     const years = await prisma.policyYear.findMany({
-      where: {
-        deletedAt: null,
-        policyEnd: { gte: targetStart, lte: targetEndDay },
-        policy: { deletedAt: null },
-        renewalReminderLogs: { none: { offsetDays } },
-      },
+      where: buildRenewalReminderYearWhere({ offsetDays, today, latestPolicyIds }),
       include: {
         policy: {
           include: {
