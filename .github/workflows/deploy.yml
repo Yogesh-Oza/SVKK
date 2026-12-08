@@ -127,6 +127,11 @@ jobs:
             tar -xzf /tmp/frontend-release.tar.gz
             rm -f /tmp/frontend-release.tar.gz
             npm ci --omit=dev
+            # Guard against incomplete installs (missing next binary → PM2 crash loop).
+            if [ ! -x node_modules/.bin/next ]; then
+              echo "ERROR: next binary missing after npm ci — incomplete install. Re-run the deploy."
+              exit 1
+            fi
             if [ -f .env ]; then
               set -a
               . ./.env
@@ -148,10 +153,16 @@ jobs:
               echo "ERROR: public/svkk_logo.png missing — manifest icon / SW install may fail"
               exit 1
             fi
-            sleep 3
-            SW_CODE=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:${PORT}/sw.js" || echo "000")
+            # Wait for Next.js to boot (cold start can exceed a few seconds on a busy server).
+            SW_CODE="000"
+            for i in $(seq 1 15); do
+              SW_CODE=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" "http://127.0.0.1:${PORT}/sw.js" || true)
+              [ "$SW_CODE" = "200" ] && break
+              sleep 2
+            done
             if [ "$SW_CODE" != "200" ]; then
-              echo "ERROR: /sw.js returned HTTP $SW_CODE on localhost:${PORT}"
+              echo "ERROR: /sw.js returned HTTP $SW_CODE on localhost:${PORT} after retries"
+              pm2 logs svkk-frontend --lines 30 --nostream || true
               exit 1
             fi
             echo "OK: sw.js served at http://127.0.0.1:${PORT}/sw.js"
