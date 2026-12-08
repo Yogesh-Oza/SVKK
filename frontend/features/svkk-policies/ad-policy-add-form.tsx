@@ -2925,50 +2925,6 @@ export function AdPolicyAddForm({ policyId, editYearLabel }: AdPolicyAddFormProp
                 <FormikError name="year" errors={errors} touched={touched} submitCount={submitCount} />
               </div>
               <div className="space-y-2">
-                <Label>Policy Status</Label>
-                <Select
-                  key={`operational-status-${selectFieldsMountKey}`}
-                  value={values.operationalStatus || "ACTIVE"}
-                  onValueChange={(v) => void setFieldValue("operationalStatus", v)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {OPERATIONAL_STATUS_OPTIONS.map((opt) => {
-                      const sticky =
-                        values.operationalStatus === "DEACTIVE" ||
-                        values.operationalStatus === "DISCONTINUED";
-                      const canClearSticky =
-                        (values.operationalStatus === "DEACTIVE" && canSetDeactive) ||
-                        (values.operationalStatus === "DISCONTINUED" && canSetDiscontinued);
-                      let optionDisabled = false;
-                      if (opt.value === "DEACTIVE") optionDisabled = !canSetDeactive;
-                      else if (opt.value === "DISCONTINUED") optionDisabled = !canSetDiscontinued;
-                      else if (opt.auto) {
-                        // ACTIVE/RENEWED are display/auto unless clearing a sticky status
-                        optionDisabled =
-                          values.operationalStatus !== opt.value && !(sticky && canClearSticky);
-                      }
-                      return (
-                        <SelectItem
-                          key={opt.value}
-                          value={opt.value}
-                          disabled={optionDisabled}
-                        >
-                          {opt.label}
-                          {opt.auto ? " (auto)" : ""}
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-                <p className="text-muted-foreground text-xs">
-                  Renewed/Active update automatically. Deactive/Discontinued need permission.
-                  Dishonoured latest payment auto-sets Discontinued.
-                </p>
-              </div>
-              <div className="space-y-2">
                 <RequiredLabel>Village</RequiredLabel>
                 <DropdownCombobox
                   value={values.village}
@@ -4178,6 +4134,50 @@ export function AdPolicyAddForm({ policyId, editYearLabel }: AdPolicyAddFormProp
                   onChange={handleChange}
                   onBlur={handleBlur}
                 />
+              </div>
+              <div className="space-y-2">
+                <Label>Policy Status</Label>
+                <Select
+                  key={`operational-status-${selectFieldsMountKey}`}
+                  value={values.operationalStatus || "ACTIVE"}
+                  onValueChange={(v) => void setFieldValue("operationalStatus", v)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {OPERATIONAL_STATUS_OPTIONS.map((opt) => {
+                      const sticky =
+                        values.operationalStatus === "DEACTIVE" ||
+                        values.operationalStatus === "DISCONTINUED";
+                      const canClearSticky =
+                        (values.operationalStatus === "DEACTIVE" && canSetDeactive) ||
+                        (values.operationalStatus === "DISCONTINUED" && canSetDiscontinued);
+                      let optionDisabled = false;
+                      if (opt.value === "DEACTIVE") optionDisabled = !canSetDeactive;
+                      else if (opt.value === "DISCONTINUED") optionDisabled = !canSetDiscontinued;
+                      else if (opt.auto) {
+                        // ACTIVE/RENEWED are display/auto unless clearing a sticky status
+                        optionDisabled =
+                          values.operationalStatus !== opt.value && !(sticky && canClearSticky);
+                      }
+                      return (
+                        <SelectItem
+                          key={opt.value}
+                          value={opt.value}
+                          disabled={optionDisabled}
+                        >
+                          {opt.label}
+                          {opt.auto ? " (auto)" : ""}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+                <p className="text-muted-foreground text-xs">
+                  Renewed/Active update automatically. Deactive/Discontinued need permission.
+                  Dishonoured latest payment auto-sets Discontinued.
+                </p>
               </div>
               <div className="space-y-2 sm:col-span-2 lg:col-span-3">
                 <Label>Remark for status</Label>
