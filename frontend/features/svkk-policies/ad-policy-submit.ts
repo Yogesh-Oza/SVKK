@@ -269,6 +269,10 @@ export type SubmitAdPolicyPatchParams = {
   policyTypeId?: string;
   policyChartId?: string;
   allowNegativeWallet?: boolean;
+  /** Operational status as loaded from the policy detail (before user edits). */
+  initialOperationalStatus?: string | null;
+  /** Status remark as loaded from the policy detail (before user edits). */
+  initialStatusRemark?: string | null;
 };
 
 /**
@@ -284,6 +288,8 @@ export async function submitAdPolicyPatchRequest({
   policyTypeId,
   policyChartId,
   allowNegativeWallet,
+  initialOperationalStatus,
+  initialStatusRemark,
 }: SubmitAdPolicyPatchParams): Promise<{ offline: boolean }> {
   const variant = toAdProductVariant(values.adProduct);
   if (!variant) {
@@ -301,6 +307,14 @@ export async function submitAdPolicyPatchRequest({
   validatePaymentTransactions(values);
 
   const apiPayments = mapPaymentTransactionsToApi(values);
+
+  // Detect explicit status changes vs. echoing the loaded value. Echoing the
+  // loaded status would turn every save into an explicit status request and
+  // block the backend's dishonour auto-recovery (it would stick as MANUAL).
+  const statusDirty =
+    (values.operationalStatus.trim() || "ACTIVE") !==
+    ((initialOperationalStatus ?? "").trim() || "ACTIVE");
+  const remarkDirty = values.statusRemark.trim() !== (initialStatusRemark ?? "").trim();
 
   const body: Record<string, unknown> = {
     expectedUpdatedAt,
@@ -432,6 +446,15 @@ export async function submitAdPolicyPatchRequest({
     paymentTransactionCount: values.paymentTransactions.length,
     paymentApiCount: apiPayments.length,
   });
+
+  // Omit unchanged status fields so the backend auto-syncs operational status
+  // from payments (dishonour → DISCONTINUED, cleared → ACTIVE/RENEWED).
+  if (!statusDirty) {
+    delete body.operationalStatus;
+  }
+  if (!remarkDirty) {
+    delete body.statusRemark;
+  }
 
   applyPrimaryPaymentModeToBody(body, values);
 

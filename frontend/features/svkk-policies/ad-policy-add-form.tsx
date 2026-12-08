@@ -734,6 +734,8 @@ export function AdPolicyAddForm({ policyId, editYearLabel }: AdPolicyAddFormProp
             policyTypeId,
             policyChartId,
             allowNegativeWallet: allowNegativeWallet || undefined,
+            initialOperationalStatus: editCtx.detail.operationalStatus ?? null,
+            initialStatusRemark: editCtx.detail.statusRemark ?? null,
           });
           allowNegativeWalletRef.current = false;
           if (result.offline) {
