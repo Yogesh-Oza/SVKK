@@ -60,7 +60,7 @@ INNER JOIN (
         pay.`id` DESC
     ) AS rn
   FROM `payment` pay
-  INNER JOIN `policyYear` py ON py.`id` = pay.`policyYearId` AND py.`deletedAt` IS NULL
+  INNER JOIN `policyyear` py ON py.`id` = pay.`policyYearId` AND py.`deletedAt` IS NULL
   LEFT JOIN `cheque` ch ON ch.`id` = pay.`chequeId`
   WHERE pay.`deletedAt` IS NULL
 ) latest ON latest.policyId = p.id AND latest.rn = 1
