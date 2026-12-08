@@ -41,6 +41,8 @@ export type PolicyDetailViewRow = {
   policyUrl2: string | null;
   /** Backend source of truth for renewal tag. */
   renewalStatus?: "renewed" | "expired" | "active" | "no_end_date" | null;
+  operationalStatus?: string | null;
+  statusRemark?: string | null;
   addressLine1: string | null;
   addressLine2: string | null;
   addressLine3: string | null;
@@ -616,6 +618,7 @@ export function PolicyDetailViewBody({
               { label: "General Remark", value: displayVal(generalRemark) },
               { label: "Policy Change Remark", value: displayVal(policyChangeRemark) },
               { label: "Category Change Remark", value: displayVal(categoryChangeRemark) },
+              { label: "Remark for status", value: displayVal(row.statusRemark) },
             ]}
           />
         </ViewSubsection>

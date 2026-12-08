@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, type PolicyOperationalStatus } from "@prisma/client";
 import {
   loadCategoryByKeyMap,
   resolveCategoryRef,
@@ -34,6 +34,8 @@ export type PolicyListYearEntry = {
   sumInsured: Prisma.Decimal | null;
   /** Backend source of truth for renewal tags. */
   renewalStatus: PolicyRenewalStatus;
+  /** Stored operational status (separate from renewal). */
+  operationalStatus: PolicyOperationalStatus;
 };
 
 export type PolicyListGroupedItem = {
@@ -115,6 +117,7 @@ function toYearEntry(
     vkkPremium: y0?.vkkPremium ?? p.listVkkPremium,
     sumInsured: y0?.sumInsured ?? null,
     renewalStatus,
+    operationalStatus: p.operationalStatus,
   };
 }
 

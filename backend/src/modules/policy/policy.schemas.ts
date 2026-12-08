@@ -3,6 +3,7 @@ import {
   AdProductVariant,
   ChequeStatus,
   PayMethod,
+  PolicyOperationalStatus,
 } from "@prisma/client";
 
 const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
@@ -29,6 +30,7 @@ export const policyHolderSectionSchema = z.object({
   loanRef: z.string().max(120).optional().nullable(),
   courierTracking: z.string().max(120).optional().nullable(),
   remarks: z.string().max(8000).optional().nullable(),
+  statusRemark: z.string().max(8000).optional().nullable(),
 });
 
 const paymentModeEnum = z.enum(["NEFT", "UPI", "CHQ", "CASH"]);
@@ -163,6 +165,7 @@ const adPolicyExtraSchema = z.object({
   courierAddress: z.string().max(4000).optional().nullable(),
   periodYearText: z.string().max(20).optional().nullable(),
   periodMonthText: z.string().max(20).optional().nullable(),
+  operationalStatus: z.nativeEnum(PolicyOperationalStatus).optional().nullable(),
   holderCumulativeBonus: z.number().nonnegative().nullish().optional(),
   holderJoiningYear: z.string().max(20).optional().nullable(),
   holderBasicPremium: z.number().nonnegative().nullish().optional(),

@@ -5,6 +5,7 @@ import {
   buildGeoPolicyWhere,
   buildPolicyReadWhere,
   resolvePolicyReadScopeModule,
+  withMisPolicyStatusFilter,
 } from "./mis-scope.service.js";
 import { resolvePermissionClosure } from "../domain/permissions/dependencies.js";
 import { DEFAULT_ROLE_PERMISSIONS } from "../lib/permission-seed.js";
@@ -36,6 +37,20 @@ describe("buildPolicyReadWhere", () => {
     const w = buildPolicyReadWhere({ kind: "full" }, "X", "u1", perms("ADMIN"));
     expect(w).toMatchObject({
       AND: [{ deletedAt: null }, { village: { in: ["X"] } }],
+    });
+  });
+
+  it("list scope does not exclude DISCONTINUED by default", () => {
+    const w = buildPolicyReadWhere({ kind: "full" }, undefined, "u1", perms("ADMIN"));
+    expect(JSON.stringify(w)).not.toContain("DISCONTINUED");
+  });
+});
+
+describe("withMisPolicyStatusFilter", () => {
+  it("excludes DISCONTINUED but not DEACTIVE", () => {
+    const w = withMisPolicyStatusFilter({ deletedAt: null });
+    expect(w).toEqual({
+      AND: [{ deletedAt: null }, { operationalStatus: { not: "DISCONTINUED" } }],
     });
   });
 });

@@ -141,6 +141,9 @@ export type AdPolicyFormValues = {
   generalRemark: string;
   policyChangeRemark: string;
   categoryChangeRemark: string;
+  /** Stored operational status: RENEWED | ACTIVE | DEACTIVE | DISCONTINUED */
+  operationalStatus: string;
+  statusRemark: string;
   refNo: string;
   year: string;
   month: string;
@@ -247,6 +250,8 @@ export function getAdPolicyInitialValues(): AdPolicyFormValues {
     generalRemark: "",
     policyChangeRemark: "",
     categoryChangeRemark: "",
+    operationalStatus: "ACTIVE",
+    statusRemark: "",
     refNo: "",
     year: "",
     month: POLICY_PERIOD_MONTH_LABELS_CALENDAR_ORDER[new Date().getMonth()],

@@ -24,23 +24,23 @@ export function buildPolicyScopeSqlP(
     hasPermissionInSet(permissions, "future:scope_all")
   ) {
     if (filterVillage) {
-      return Prisma.sql`p.deletedAt IS NULL AND p.village = ${filterVillage}`;
+      return Prisma.sql`p.deletedAt IS NULL AND p.operationalStatus <> 'DISCONTINUED' AND p.village = ${filterVillage}`;
     }
-    return Prisma.sql`p.deletedAt IS NULL`;
+    return Prisma.sql`p.deletedAt IS NULL AND p.operationalStatus <> 'DISCONTINUED'`;
   }
 
   if (hasPermissionInSet(permissions, "policy:scope_own")) {
     if (filterVillage) {
-      return Prisma.sql`p.deletedAt IS NULL AND p.createdById = ${userId} AND p.village = ${filterVillage}`;
+      return Prisma.sql`p.deletedAt IS NULL AND p.operationalStatus <> 'DISCONTINUED' AND p.createdById = ${userId} AND p.village = ${filterVillage}`;
     }
-    return Prisma.sql`p.deletedAt IS NULL AND p.createdById = ${userId}`;
+    return Prisma.sql`p.deletedAt IS NULL AND p.operationalStatus <> 'DISCONTINUED' AND p.createdById = ${userId}`;
   }
 
   if (scope.kind === "full") {
     if (filterVillage) {
-      return Prisma.sql`p.deletedAt IS NULL AND p.village = ${filterVillage}`;
+      return Prisma.sql`p.deletedAt IS NULL AND p.operationalStatus <> 'DISCONTINUED' AND p.village = ${filterVillage}`;
     }
-    return Prisma.sql`p.deletedAt IS NULL`;
+    return Prisma.sql`p.deletedAt IS NULL AND p.operationalStatus <> 'DISCONTINUED'`;
   }
 
   const { villageValues, areaValues } = scope;
@@ -48,7 +48,10 @@ export function buildPolicyScopeSqlP(
     return Prisma.sql`1 = 0`;
   }
 
-  const parts: Prisma.Sql[] = [Prisma.sql`p.deletedAt IS NULL`];
+  const parts: Prisma.Sql[] = [
+    Prisma.sql`p.deletedAt IS NULL`,
+    Prisma.sql`p.operationalStatus <> 'DISCONTINUED'`,
+  ];
 
   if (villageValues.length > 0) {
     parts.push(Prisma.sql`p.village IS NOT NULL`);

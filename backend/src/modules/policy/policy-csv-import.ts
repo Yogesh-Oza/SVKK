@@ -27,6 +27,7 @@ import {
   validatePolicyFullUpdateRow,
 } from "./policy-csv-update-scope.js";
 import { buildCombinedRemarksFromParts, parseCsvDate } from "./policy-csv-utils.js";
+import { syncPolicyOperationalStatus } from "./policy-operational-status.js";
 import {
   pickPolicyYearForCsvUpdate,
   policyTypeKeyToAdVariant,
@@ -585,6 +586,11 @@ async function updatePolicyCsvRow(
   }
 
   await syncPolicyListVkkPremium(tx, policy.id);
+  await syncPolicyOperationalStatus(tx, {
+    policyId: policy.id,
+    permissions: ctx.permissions,
+    refreshSiblings: true,
+  });
 }
 
 /** @deprecated Use processLegacyPolicyCsvRow */

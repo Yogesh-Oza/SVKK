@@ -166,6 +166,7 @@ export async function createPolicyFromCsvRow(
 
   await createPolicyWithYear({
     actorUserId: ctx.actorUserId,
+    permissions: ctx.permissions,
     partyName: requireField(map, "Holder name"),
     email,
     mobile,

@@ -27,6 +27,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
       "policy:purge",
       "policy:export",
       "policy:commission",
+      "policy:status:deactivate",
+      "policy:status:discontinue",
       "policy:scope_all",
       "calculation:live",
       "admin:charts",

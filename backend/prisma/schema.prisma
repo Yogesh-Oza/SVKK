@@ -126,6 +126,21 @@ enum ChequeStatus {
   DISHONOURED
 }
 
+/// Operational lifecycle status (separate from computed renewal status).
+enum PolicyOperationalStatus {
+  RENEWED
+  ACTIVE
+  DEACTIVE
+  DISCONTINUED
+}
+
+/// How operationalStatus was last set — keeps dishonour auto-revert from undoing admin discontinue.
+enum PolicyOperationalStatusSource {
+  AUTO
+  MANUAL
+  DISHONOUR
+}
+
 /// Master list of dropdown kinds that are admin-editable from the Form Dropdowns tab.
 /// Add a new value here + run prisma db push to introduce a new dropdown.
 enum DropdownType {
@@ -406,6 +421,11 @@ model Policy {
   courierAddress      String?           @db.Text
   periodYearText      String?           @db.VarChar(20)
   periodMonthText     String?           @db.VarChar(20)
+  /// Stored operational status (renewal status remains computed separately).
+  operationalStatus       PolicyOperationalStatus       @default(ACTIVE)
+  operationalStatusSource PolicyOperationalStatusSource @default(AUTO)
+  /// Remark specifically for operational status changes.
+  statusRemark            String?                       @db.Text
   /// Denormalized: vkkPremium for the latest `yearLabel` (matches list preview). Kept in sync on PolicyYear writes.
   listVkkPremium      Decimal?          @db.Decimal(14, 2)
   /// Optimistic concurrency (also compare updatedAt on PATCH)
@@ -438,6 +458,7 @@ model Policy {
   @@index([policyTypeId, deletedAt])
   @@index([createdAt, deletedAt])
   @@index([deletedAt])
+  @@index([operationalStatus, deletedAt])
   @@map("policy")
 }
 

@@ -54,6 +54,11 @@ import {
 } from "@/features/svkk-policies/policy-list-snapshot";
 import { yearChipLabel, yearQuickActionsTitle } from "@/features/svkk-policies/policy-year-display";
 import { renewalStatusPresentation } from "@/lib/svkk/renewal-status";
+import {
+  OPERATIONAL_STATUS_OPTIONS,
+  operationalStatusPresentation,
+  type PolicyOperationalStatus,
+} from "@/lib/svkk/operational-status";
 import { buildCategoryByKeyMap } from "@/lib/svkk/category-display";
 import {
   PolicyFilterMulti,
@@ -159,6 +164,7 @@ type ListPolicyYear = {
   vkkPremium: unknown;
   sumInsured: unknown;
   renewalStatus?: "renewed" | "expired" | "active" | "no_end_date";
+  operationalStatus?: PolicyOperationalStatus;
 };
 
 type ListPolicy = {
@@ -291,6 +297,7 @@ export default function SvkkPoliciesPage() {
   const [policyGroupings, setPolicyGroupings] = useState<string[]>([]);
   /** "" = all; "pending" = renewal due by to-date; otherwise renewal bucket key */
   const [renewalFilter, setRenewalFilter] = useState("");
+  const [operationalStatusFilter, setOperationalStatusFilter] = useState("");
   const [sort, setSort] = useState("createdAt");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -407,6 +414,7 @@ export default function SvkkPoliciesPage() {
         sumInsureds,
         policyGroupings,
         renewalFilter,
+        operationalStatusFilter,
       }),
     [
       dateFrom,
@@ -420,6 +428,7 @@ export default function SvkkPoliciesPage() {
       sumInsureds,
       policyGroupings,
       renewalFilter,
+      operationalStatusFilter,
     ],
   );
   const prevFiltersKey = useRef(filtersKey);
@@ -462,6 +471,7 @@ export default function SvkkPoliciesPage() {
       q.set("renewalBucket", renewalFilter);
       if (dateToParam) q.set("renewalAsOf", dateToParam);
     }
+    if (operationalStatusFilter) q.set("operationalStatus", operationalStatusFilter);
     return q.toString();
   }, [
     page,
@@ -480,6 +490,7 @@ export default function SvkkPoliciesPage() {
     sumInsureds,
     policyGroupings,
     renewalFilter,
+    operationalStatusFilter,
   ]);
 
   /** Same filters and sort as the table; omit paging so export returns all matching rows. */
@@ -794,6 +805,7 @@ export default function SvkkPoliciesPage() {
     if (sumInsureds.length) n++;
     if (policyGroupings.length) n++;
     if (renewalFilter) n++;
+    if (operationalStatusFilter) n++;
     return n;
   }, [
     searchApplied,
@@ -808,6 +820,7 @@ export default function SvkkPoliciesPage() {
     sumInsureds,
     policyGroupings,
     renewalFilter,
+    operationalStatusFilter,
   ]);
 
   const categoryOptions = useMemo<PolicyFilterOption[]>(
@@ -1408,6 +1421,27 @@ export default function SvkkPoliciesPage() {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="rounded-xl border-2 border-rose-200/90 bg-gradient-to-br from-rose-50/95 to-card p-3 shadow-sm dark:border-rose-900/50 dark:from-rose-950/35 dark:to-card">
+                  <Label className="text-foreground/90 mb-2 block text-xs font-bold tracking-wide">
+                    Policy status
+                  </Label>
+                  <Select
+                    value={operationalStatusFilter || "__all__"}
+                    onValueChange={(v) => setOperationalStatusFilter(v === "__all__" ? "" : v)}
+                  >
+                    <SelectTrigger className="h-10 bg-background/90 font-bold">
+                      <SelectValue placeholder="All statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__all__">All statuses</SelectItem>
+                      {OPERATIONAL_STATUS_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <PolicyFilterMulti
                   label="Year"
                   placeholder="All years"
@@ -1506,6 +1540,7 @@ export default function SvkkPoliciesPage() {
                     setSumInsureds([]);
                     setPolicyGroupings([]);
                     setRenewalFilter("");
+                    setOperationalStatusFilter("");
                     setSort("createdAt");
                     setPage(1);
                   }}
@@ -1768,6 +1803,15 @@ export default function SvkkPoliciesPage() {
                                       }`}
                                     >
                                       {renewalStatusPresentation(y.renewalStatus).label}
+                                    </span>
+                                  ) : null}
+                                  {y.operationalStatus ? (
+                                    <span
+                                      className={`ml-1 rounded border px-1 py-0.5 text-[10px] font-semibold ${
+                                        operationalStatusPresentation(y.operationalStatus).className
+                                      }`}
+                                    >
+                                      {operationalStatusPresentation(y.operationalStatus).label}
                                     </span>
                                   ) : null}
                                 </Button>

@@ -2,6 +2,7 @@ import {
   Prisma,
   type ChequeStatus,
   type AdProductVariant,
+  type PolicyOperationalStatus,
 } from "@prisma/client";
 import type { MisScope } from "../../services/mis-scope.service.js";
 import { buildPolicyReadWhere } from "../../services/mis-scope.service.js";
@@ -39,6 +40,9 @@ export type PolicyListQuery = {
   policyGrouping?: string;
   policyGroupings?: string[];
   chequeStatus?: ChequeStatus;
+  /** Stored operational status filter (separate from renewal status). */
+  operationalStatus?: PolicyOperationalStatus;
+  operationalStatuses?: PolicyOperationalStatus[];
   /** Policy created-at range (YYYY-MM-DD, UTC calendar day bounds). */
   dateFrom?: string;
   dateTo?: string;
@@ -256,6 +260,19 @@ export async function buildPolicyListWhere(
       }
     : undefined;
 
+  const operationalStatusList =
+    q.operationalStatuses != null && q.operationalStatuses.length > 0
+      ? q.operationalStatuses
+      : q.operationalStatus
+        ? [q.operationalStatus]
+        : undefined;
+  const operationalStatusFilter: Prisma.PolicyWhereInput | undefined =
+    operationalStatusList?.length === 1
+      ? { operationalStatus: operationalStatusList[0] }
+      : operationalStatusList && operationalStatusList.length > 1
+        ? { operationalStatus: { in: operationalStatusList } }
+        : undefined;
+
   const categoryIds =
     q.categoryIds != null && q.categoryIds.length > 0 ? q.categoryIds : q.categoryId ? [q.categoryId] : undefined;
   const categoryKeys = [
@@ -359,6 +376,7 @@ export async function buildPolicyListWhere(
 
   if (sumMatch) extraParts.push(sumMatch);
   if (chequeFilter) extraParts.push(chequeFilter);
+  if (operationalStatusFilter) extraParts.push(operationalStatusFilter);
   if (monthFilter) extraParts.push(monthFilter);
 
   const renewalAsOf =

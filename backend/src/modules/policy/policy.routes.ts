@@ -43,7 +43,7 @@ import {
   serializePolicyCsvExportColumnGroups,
 } from "./policy-csv-export-column-groups.js";
 import { queryPolicyListGrouped } from "./policy.list-grouped.js";
-import { AdProductVariant, ChequeStatus } from "@prisma/client";
+import { AdProductVariant, ChequeStatus, PolicyOperationalStatus } from "@prisma/client";
 import { AppError } from "../../errors/app-error.js";
 import { resolveIdempotency, storeIdempotencyResult } from "../../services/idempotency.service.js";
 import { maskInsuredParty } from "../../domain/pii.js";
@@ -134,6 +134,22 @@ const policyListFiltersSchema = z.object({
   policyGrouping: z.string().trim().max(64).optional(),
   policyGroupings: stringArrayQuery,
   chequeStatus: z.nativeEnum(ChequeStatus).optional(),
+  operationalStatus: z.nativeEnum(PolicyOperationalStatus).optional(),
+  operationalStatuses: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((v) => {
+      if (v == null) return undefined;
+      const arr = Array.isArray(v) ? v : v.split(",");
+      const out: PolicyOperationalStatus[] = [];
+      for (const s of arr) {
+        const t = String(s).trim();
+        if (!t) continue;
+        const r = z.nativeEnum(PolicyOperationalStatus).safeParse(t);
+        if (r.success) out.push(r.data);
+      }
+      return out.length ? out : undefined;
+    }),
   dateFrom: z.string().optional(),
   dateTo: z.string().optional(),
   renewalPending: z
@@ -196,6 +212,8 @@ function listFilterFromQuery(q: z.infer<typeof policyListFiltersSchema>): Policy
     policyGrouping: q.policyGrouping?.trim() || undefined,
     policyGroupings: q.policyGroupings,
     chequeStatus: q.chequeStatus,
+    operationalStatus: q.operationalStatus,
+    operationalStatuses: q.operationalStatuses,
     dateFrom: q.dateFrom?.trim() || undefined,
     dateTo: q.dateTo?.trim() || undefined,
     renewalPending: q.renewalPending,
@@ -296,6 +314,8 @@ function patchBodyToInput(
   if (rest.courierAddress !== undefined) policy.courierAddress = rest.courierAddress;
   if (rest.periodYearText !== undefined) policy.periodYearText = rest.periodYearText;
   if (rest.periodMonthText !== undefined) policy.periodMonthText = rest.periodMonthText;
+  if (rest.operationalStatus !== undefined) policy.operationalStatus = rest.operationalStatus;
+  if (rest.statusRemark !== undefined) policy.statusRemark = rest.statusRemark;
 
   let insuredParty: InsuredPartySectionPatch | undefined;
   if (partyBody) {
@@ -415,6 +435,7 @@ export function createPolicyRouter(env: Env) {
       });
       const out = await createPolicyWithYear({
         actorUserId: req.userId!,
+        permissions: req.permissions!,
         ...body,
       });
       const json = JSON.stringify(out);
@@ -989,6 +1010,7 @@ export function createPolicyRouter(env: Env) {
         replaceMembers,
         replacePayments,
         allowNegativeWallet: parsed.allowNegativeWallet === true,
+        permissions: req.permissions!,
       });
       res.json({
         ...row,

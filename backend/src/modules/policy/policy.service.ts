@@ -61,8 +61,15 @@ import {
   syncPolicyWallet,
   type SyncPolicyWalletResult,
 } from "../wallet/wallet-policy-sync.js";
+import {
+  syncPolicyOperationalStatus,
+} from "./policy-operational-status.js";
+import type { PolicyOperationalStatus } from "@prisma/client";
 
-export type CreatePolicyInput = z.infer<typeof createPolicyBodySchema> & { actorUserId: string };
+export type CreatePolicyInput = z.infer<typeof createPolicyBodySchema> & {
+  actorUserId: string;
+  permissions?: Set<string>;
+};
 
 type PolicyDbClient = Prisma.TransactionClient | typeof prisma;
 
@@ -450,6 +457,14 @@ export async function createPolicyWithYear(input: CreatePolicyInput) {
         });
       }
 
+      await syncPolicyOperationalStatus(tx, {
+        policyId: policy.id,
+        requested: input.operationalStatus ?? null,
+        statusRemark: input.statusRemark,
+        permissions: input.permissions ?? new Set(),
+        refreshSiblings: true,
+      });
+
       return { party, policy, year, cdWalletPosted };
     },
     // Policy creation can involve many sequential writes; allow more than the 5s default.
@@ -648,6 +663,8 @@ export type PolicySectionPatch = {
   courierAddress?: string | null;
   periodYearText?: string | null;
   periodMonthText?: string | null;
+  operationalStatus?: PolicyOperationalStatus | null;
+  statusRemark?: string | null;
 };
 
 export type PolicyYearSectionPatch = {
@@ -872,6 +889,7 @@ export async function updatePolicySections(input: {
   replaceMembers?: { yearLabel: string; members: PolicyMemberReplaceRow[] };
   replacePayments?: { yearLabel: string; payments: PaymentReplaceRow[] };
   allowNegativeWallet?: boolean;
+  permissions?: Set<string>;
 }) {
   const existing = await prisma.policy.findFirst({
     where: { id: input.policyId, deletedAt: null },
@@ -951,8 +969,12 @@ export async function updatePolicySections(input: {
     cities: [policyPatch.city],
   });
 
+  const statusRequested = policyPatch.operationalStatus;
+  const statusRemarkRequested = policyPatch.statusRemark;
   const pData = Object.fromEntries(
-    Object.entries(policyPatch).filter(([, v]) => v !== undefined),
+    Object.entries(policyPatch).filter(
+      ([k, v]) => v !== undefined && k !== "operationalStatus" && k !== "statusRemark",
+    ),
   ) as Prisma.PolicyUpdateInput;
   const hasPolicyFields = Object.keys(pData).length > 0;
   const y = input.year;
@@ -996,12 +1018,15 @@ export async function updatePolicySections(input: {
     insuredPartyPatch != null && Object.keys(slimInsuredPartyPatch(insuredPartyPatch)).length > 0;
   const hasReplaceMembers = Boolean(input.replaceMembers?.members.length);
   const hasReplacePayments = input.replacePayments !== undefined;
+  const hasOperationalStatusChange =
+    policyPatch.operationalStatus !== undefined || policyPatch.statusRemark !== undefined;
   if (
     !hasPolicyFields &&
     (!y || !hasYearValueFields) &&
     !hasInsuredParty &&
     !hasReplaceMembers &&
-    !hasReplacePayments
+    !hasReplacePayments &&
+    !hasOperationalStatusChange
   ) {
     throw new AppError("NO_CHANGES", "No fields to update", 400);
   }
@@ -1174,6 +1199,29 @@ export async function updatePolicySections(input: {
           userId: input.actorUserId,
         });
       }
+
+      await syncPolicyOperationalStatus(tx, {
+        policyId: input.policyId,
+        requested: statusRequested,
+        statusRemark: statusRemarkRequested,
+        permissions: input.permissions ?? new Set(),
+        refreshSiblings: true,
+      });
+
+      if (
+        hasOperationalStatusChange &&
+        !hasPolicyFields &&
+        !bumpVersionWithoutPolicyRow &&
+        !hasReplacePayments &&
+        !hasReplaceMembers &&
+        !hasYearValueFields
+      ) {
+        await tx.policy.update({
+          where: { id: input.policyId },
+          data: { version: { increment: 1 } },
+        });
+      }
+
       return { cdWalletPosted };
     },
     // Remote MySQL (Railway proxy): keep the interactive tx short — reads/sync run after commit.

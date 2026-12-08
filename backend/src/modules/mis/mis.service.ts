@@ -1,7 +1,10 @@
 import { DropdownType, PaymentStatus } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
 import type { MisScope } from "../../services/mis-scope.service.js";
-import { buildPolicyReadWhere } from "../../services/mis-scope.service.js";
+import {
+  buildPolicyReadWhere,
+  withMisPolicyStatusFilter,
+} from "../../services/mis-scope.service.js";
 import { buildPolicyScopeSqlP } from "./mis.scope-sql.js";
 import { hasPermissionInSet } from "../../services/rbac.service.js";
 import {
@@ -129,7 +132,9 @@ export async function getDashboardMetrics(
   asOfDate: Date,
   filterVillage: string | undefined,
 ) {
-  const pWhere = buildPolicyReadWhere(scope, filterVillage, userId, permissions);
+  const pWhere = withMisPolicyStatusFilter(
+    buildPolicyReadWhere(scope, filterVillage, userId, permissions),
+  );
   const { start, end } = asOfDayBoundsUTC(asOfDate);
 
   const [totalPolicies, completedPayments, expectedFromPrimary, expectedFromNetFallback, yearWindowCount] =
@@ -230,7 +235,9 @@ export async function getDashboardRenewalBuckets(
   asOfDate: Date,
   filterVillage: string | undefined,
 ): Promise<{ asOfDate: string; buckets: RenewalBucketRow[] }> {
-  const pWhere = buildPolicyReadWhere(scope, filterVillage, userId, permissions);
+  const pWhere = withMisPolicyStatusFilter(
+    buildPolicyReadWhere(scope, filterVillage, userId, permissions),
+  );
   const rows = await prisma.policy.findMany({
     where: pWhere,
     select: {

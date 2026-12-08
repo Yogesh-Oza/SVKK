@@ -9,6 +9,7 @@ import {
   buildMisVillageWhere,
   loadMisScope,
   mergeDateRange,
+  withMisPolicyStatusFilter,
 } from "../../services/mis-scope.service.js";
 import {
   MIS_EXPORT_REPORTS,
@@ -204,7 +205,8 @@ export function createMisRouter(_env: Env) {
 
         const scope = await loadMisScope(req.userId!, req.permissions!, "mis_policy");
         const villageWheres = buildMisVillageWhere(scope, q.village);
-        const { policy: pWhere, claim: cWhere } = mergeDateRange(villageWheres, q.from, q.to);
+        const { policy: pWhereRaw, claim: cWhere } = mergeDateRange(villageWheres, q.from, q.to);
+        const pWhere = withMisPolicyStatusFilter(pWhereRaw);
 
         const asOf = q.asOfDate ?? new Date();
         const [policyCount, claimAgg] = await prisma.$transaction([
@@ -520,7 +522,8 @@ export function createMisRouter(_env: Env) {
         .parse(req.query);
 
       const scope = await loadMisScope(req.userId!, req.permissions!, "mis_policy");
-      const { policy: villageWhere } = buildMisVillageWhere(scope, q.village);
+      const { policy: villageWhereRaw } = buildMisVillageWhere(scope, q.village);
+      const villageWhere = withMisPolicyStatusFilter(villageWhereRaw);
 
       const rows = await prisma.policy.findMany({
         where: villageWhere,

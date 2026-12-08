@@ -24,6 +24,10 @@ import {
 } from "@/lib/svkk/category-display";
 import { canSeeCommission } from "@/lib/svkk/permissions";
 import { renewalStatusPresentation } from "@/lib/svkk/renewal-status";
+import {
+  operationalStatusPresentation,
+  type PolicyOperationalStatus,
+} from "@/lib/svkk/operational-status";
 import { useDropdownOptions } from "@/lib/svkk/use-dropdown-options";
 import { cn } from "@/lib/utils";
 import {
@@ -296,6 +300,9 @@ export function PolicyProfileView({
   const { generalRemark, policyChangeRemark, categoryChangeRemark } = parseRemarks(row.remarks);
   const paymentDisplays = resolvePolicyPaymentDisplays(y, formatNumIn);
   const status = renewalStatusPresentation(row.renewalStatus);
+  const operational = operationalStatusPresentation(
+    row.operationalStatus as PolicyOperationalStatus | null | undefined,
+  );
 
   const holderJoiningDisplay = row.holderJoiningDate
     ? formatPolicyDateDmy(row.holderJoiningDate)
@@ -415,11 +422,21 @@ export function PolicyProfileView({
         <SummaryStatCard icon={<Users className="size-4" />} label="Person Count" value={displayVal(row.personsInsuredCount)} />
         <SummaryStatCard
           icon={<ShieldCheck className="size-4" />}
-          label="Status"
+          label="Renewal"
           iconVariant="green"
           value={
             <Badge variant="outline" className={cn("font-medium", status.className)}>
               {status.label}
+            </Badge>
+          }
+        />
+        <SummaryStatCard
+          icon={<ShieldCheck className="size-4" />}
+          label="Policy Status"
+          iconVariant="green"
+          value={
+            <Badge variant="outline" className={cn("font-medium", operational.className)}>
+              {operational.label}
             </Badge>
           }
         />
@@ -568,6 +585,11 @@ export function PolicyProfileView({
                   <DetailField icon={<FileText className="size-4" />} label="General Remark" value={displayVal(generalRemark)} />
                   <DetailField icon={<FileText className="size-4" />} label="Policy Change Remark" value={displayVal(policyChangeRemark)} />
                   <DetailField icon={<FileText className="size-4" />} label="Category Change Remark" value={displayVal(categoryChangeRemark)} />
+                  <DetailField
+                    icon={<FileText className="size-4" />}
+                    label="Remark for status"
+                    value={displayVal((row as { statusRemark?: string | null }).statusRemark)}
+                  />
                 </div>
               </ProfileSection>
             </TabsContent>

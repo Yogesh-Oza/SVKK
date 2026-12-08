@@ -94,6 +94,15 @@ export function resolvePolicyReadScopeModule(permissions: Set<string>): "policy"
 
 const activePolicy: Prisma.PolicyWhereInput = { deletedAt: null };
 
+/** Policy MIS / dashboard counts exclude discontinued policies. */
+export const misPolicyStatusFilter: Prisma.PolicyWhereInput = {
+  operationalStatus: { not: "DISCONTINUED" },
+};
+
+export function withMisPolicyStatusFilter(where: Prisma.PolicyWhereInput): Prisma.PolicyWhereInput {
+  return { AND: [where, misPolicyStatusFilter] };
+}
+
 function normalizeVillageFilter(v: string | string[] | undefined): string[] | undefined {
   if (v == null) return undefined;
   if (Array.isArray(v)) {

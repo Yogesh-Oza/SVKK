@@ -7,6 +7,8 @@ export const PERMISSION_DEPENDENCIES: Record<string, readonly string[]> = {
   "policy:restore": ["policy:read"],
   "policy:purge": ["policy:read"],
   "policy:export": ["policy:read"],
+  "policy:status:deactivate": ["policy:update"],
+  "policy:status:discontinue": ["policy:update"],
   /** Add-policy form loads premium charts via /calculation/reference/* */
   "policy:create": ["policy:read", "calculation:live"],
   "claim:update": ["claim:read"],

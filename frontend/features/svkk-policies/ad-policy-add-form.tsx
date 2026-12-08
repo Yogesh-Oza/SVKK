@@ -16,7 +16,12 @@ import {
 import { DropdownCombobox } from "@/components/svkk/dropdown-combobox";
 import { OfflineStatusBanner } from "@/components/svkk/offline-status-banner";
 import { useSvkkAuth } from "@/contexts/svkk-auth-context";
-import { canSeeCommission } from "@/lib/svkk/permissions";
+import {
+  canDeactivatePolicyStatus,
+  canDiscontinuePolicyStatus,
+  canSeeCommission,
+} from "@/lib/svkk/permissions";
+import { OPERATIONAL_STATUS_OPTIONS } from "@/lib/svkk/operational-status";
 import { getSvkkApiBase } from "@/lib/svkk/config";
 import { PolicyDateInput } from "@/features/svkk-policies/policy-date-input";
 import { POLICY_PERIOD_MONTH_LABELS_CALENDAR_ORDER } from "@/lib/svkk/policy-period-months";
@@ -453,6 +458,10 @@ export function AdPolicyAddForm({ policyId, editYearLabel }: AdPolicyAddFormProp
   const isEdit = Boolean(policyId);
   const canDriveUpload = user?.permissions ? canUploadPolicyDrive(user.permissions) : false;
   const allowCommission = user?.permissions ? canSeeCommission(user.permissions) : false;
+  const canSetDeactive = user?.permissions ? canDeactivatePolicyStatus(user.permissions) : false;
+  const canSetDiscontinued = user?.permissions
+    ? canDiscontinuePolicyStatus(user.permissions)
+    : false;
 
   const receiptImageUrls = useReceiptSettings();
   const { options: ddOptions } = useDropdownOptions();
@@ -1426,6 +1435,8 @@ export function AdPolicyAddForm({ policyId, editYearLabel }: AdPolicyAddFormProp
               generalRemark: "",
               policyChangeRemark: "",
               categoryChangeRemark: "",
+              operationalStatus: "ACTIVE",
+              statusRemark: "",
             });
 
             await syncPolicyTypeFromKey(carriedValues.adProduct);
@@ -2912,6 +2923,50 @@ export function AdPolicyAddForm({ policyId, editYearLabel }: AdPolicyAddFormProp
                 <FormikError name="year" errors={errors} touched={touched} submitCount={submitCount} />
               </div>
               <div className="space-y-2">
+                <Label>Policy Status</Label>
+                <Select
+                  key={`operational-status-${selectFieldsMountKey}`}
+                  value={values.operationalStatus || "ACTIVE"}
+                  onValueChange={(v) => void setFieldValue("operationalStatus", v)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {OPERATIONAL_STATUS_OPTIONS.map((opt) => {
+                      const sticky =
+                        values.operationalStatus === "DEACTIVE" ||
+                        values.operationalStatus === "DISCONTINUED";
+                      const canClearSticky =
+                        (values.operationalStatus === "DEACTIVE" && canSetDeactive) ||
+                        (values.operationalStatus === "DISCONTINUED" && canSetDiscontinued);
+                      let optionDisabled = false;
+                      if (opt.value === "DEACTIVE") optionDisabled = !canSetDeactive;
+                      else if (opt.value === "DISCONTINUED") optionDisabled = !canSetDiscontinued;
+                      else if (opt.auto) {
+                        // ACTIVE/RENEWED are display/auto unless clearing a sticky status
+                        optionDisabled =
+                          values.operationalStatus !== opt.value && !(sticky && canClearSticky);
+                      }
+                      return (
+                        <SelectItem
+                          key={opt.value}
+                          value={opt.value}
+                          disabled={optionDisabled}
+                        >
+                          {opt.label}
+                          {opt.auto ? " (auto)" : ""}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+                <p className="text-muted-foreground text-xs">
+                  Renewed/Active update automatically. Deactive/Discontinued need permission.
+                  Dishonoured latest payment auto-sets Discontinued.
+                </p>
+              </div>
+              <div className="space-y-2">
                 <RequiredLabel>Village</RequiredLabel>
                 <DropdownCombobox
                   value={values.village}
@@ -4120,6 +4175,16 @@ export function AdPolicyAddForm({ policyId, editYearLabel }: AdPolicyAddFormProp
                   value={values.categoryChangeRemark}
                   onChange={handleChange}
                   onBlur={handleBlur}
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2 lg:col-span-3">
+                <Label>Remark for status</Label>
+                <Input
+                  name="statusRemark"
+                  value={values.statusRemark}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="Reason for Deactive / Discontinued"
                 />
               </div>
             </CardContent>

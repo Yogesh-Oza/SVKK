@@ -29,4 +29,10 @@ describe("buildPolicyScopeSqlP", () => {
     const sql = buildPolicyScopeSqlP(perms("SUPER_ADMIN"), "u1", { kind: "full" }, undefined);
     expect(sqlText(sql)).not.toContain("createdById");
   });
+
+  it("excludes DISCONTINUED operational status from MIS SQL scope", () => {
+    const sql = buildPolicyScopeSqlP(perms("ADMIN"), "u1", { kind: "full" }, undefined);
+    expect(sqlText(sql)).toContain("operationalStatus");
+    expect(sqlText(sql)).toContain("DISCONTINUED");
+  });
 });

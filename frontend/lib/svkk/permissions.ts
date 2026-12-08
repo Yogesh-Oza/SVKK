@@ -132,6 +132,14 @@ export function canUpdatePolicy(permissions: string[]) {
   return hasPermission(permissions, "policy:update");
 }
 
+export function canDeactivatePolicyStatus(permissions: string[] | undefined): boolean {
+  return hasPermission(permissions, "policy:status:deactivate");
+}
+
+export function canDiscontinuePolicyStatus(permissions: string[] | undefined): boolean {
+  return hasPermission(permissions, "policy:status:discontinue");
+}
+
 export function canExportPolicy(permissions: string[]) {
   return hasPermission(permissions, "policy:export");
 }

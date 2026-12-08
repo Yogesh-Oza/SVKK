@@ -76,6 +76,8 @@ export type SvkkPolicyDetailForForm = {
   contactPhone: string | null;
   whatsappNo?: string | null;
   remarks: string | null;
+  operationalStatus?: string | null;
+  statusRemark?: string | null;
   referenceNo: string | null;
   periodYearText: string | null;
   periodMonthText: string | null;
@@ -634,6 +636,8 @@ export function policyDetailToAdFormValues(
     generalRemark,
     policyChangeRemark,
     categoryChangeRemark,
+    operationalStatus: row.operationalStatus?.trim() || "ACTIVE",
+    statusRemark: row.statusRemark ?? "",
     refNo: row.referenceNo ?? "",
     year: row.periodYearText ?? "",
     month: resolveMonthFormValue(row, y),
