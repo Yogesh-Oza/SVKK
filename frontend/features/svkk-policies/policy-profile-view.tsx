@@ -23,9 +23,8 @@ import {
   resolveCategoryDisplayLabel,
 } from "@/lib/svkk/category-display";
 import { canSeeCommission } from "@/lib/svkk/permissions";
-import { renewalStatusPresentation } from "@/lib/svkk/renewal-status";
 import {
-  operationalStatusPresentation,
+  mergedPolicyStatusPresentation,
   type PolicyOperationalStatus,
 } from "@/lib/svkk/operational-status";
 import { useDropdownOptions } from "@/lib/svkk/use-dropdown-options";
@@ -299,8 +298,8 @@ export function PolicyProfileView({
   const categoryLabel = resolveCategoryDisplayLabel(row.category, row.categoryText, categoryByKey);
   const { generalRemark, policyChangeRemark, categoryChangeRemark } = parseRemarks(row.remarks);
   const paymentDisplays = resolvePolicyPaymentDisplays(y, formatNumIn);
-  const status = renewalStatusPresentation(row.renewalStatus);
-  const operational = operationalStatusPresentation(
+  const status = mergedPolicyStatusPresentation(
+    row.renewalStatus,
     row.operationalStatus as PolicyOperationalStatus | null | undefined,
   );
 
@@ -422,21 +421,11 @@ export function PolicyProfileView({
         <SummaryStatCard icon={<Users className="size-4" />} label="Person Count" value={displayVal(row.personsInsuredCount)} />
         <SummaryStatCard
           icon={<ShieldCheck className="size-4" />}
-          label="Renewal"
+          label="Status"
           iconVariant="green"
           value={
             <Badge variant="outline" className={cn("font-medium", status.className)}>
               {status.label}
-            </Badge>
-          }
-        />
-        <SummaryStatCard
-          icon={<ShieldCheck className="size-4" />}
-          label="Policy Status"
-          iconVariant="green"
-          value={
-            <Badge variant="outline" className={cn("font-medium", operational.className)}>
-              {operational.label}
             </Badge>
           }
         />

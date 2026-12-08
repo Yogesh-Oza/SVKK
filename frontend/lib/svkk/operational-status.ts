@@ -1,3 +1,8 @@
+import {
+  renewalStatusPresentation,
+  type PolicyRenewalStatus,
+} from "@/lib/svkk/renewal-status";
+
 export type PolicyOperationalStatus =
   | "RENEWED"
   | "ACTIVE"
@@ -39,4 +44,19 @@ export function operationalStatusPresentation(
     };
   }
   return { label: LABELS[status], className: BADGE_CLASS[status] };
+}
+
+/**
+ * One visible status. Deactive / Discontinued override the renewal badge.
+ * Otherwise show renewal (Active, Renewed, Expired, No End Date).
+ */
+export function mergedPolicyStatusPresentation(
+  renewal: PolicyRenewalStatus | null | undefined,
+  operational: PolicyOperationalStatus | string | null | undefined,
+): { label: string; className: string } {
+  if (operational === "DEACTIVE" || operational === "DISCONTINUED") {
+    return operationalStatusPresentation(operational);
+  }
+  if (renewal) return renewalStatusPresentation(renewal);
+  return operationalStatusPresentation(operational as PolicyOperationalStatus | null | undefined);
 }

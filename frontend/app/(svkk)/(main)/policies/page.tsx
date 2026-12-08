@@ -53,10 +53,9 @@ import {
   policyTypeLabelForSnapshot,
 } from "@/features/svkk-policies/policy-list-snapshot";
 import { yearChipLabel, yearQuickActionsTitle } from "@/features/svkk-policies/policy-year-display";
-import { renewalStatusPresentation } from "@/lib/svkk/renewal-status";
 import {
+  mergedPolicyStatusPresentation,
   OPERATIONAL_STATUS_OPTIONS,
-  operationalStatusPresentation,
   type PolicyOperationalStatus,
 } from "@/lib/svkk/operational-status";
 import { buildCategoryByKeyMap } from "@/lib/svkk/category-display";
@@ -1796,24 +1795,20 @@ export default function SvkkPoliciesPage() {
                                   }}
                                 >
                                   {yearChipLabel(y)} · {formatInrRupee(y.vkkPremium) ?? "—"}
-                                  {y.renewalStatus ? (
-                                    <span
-                                      className={`ml-1.5 rounded border px-1 py-0.5 text-[10px] font-semibold ${
-                                        renewalStatusPresentation(y.renewalStatus).className
-                                      }`}
-                                    >
-                                      {renewalStatusPresentation(y.renewalStatus).label}
-                                    </span>
-                                  ) : null}
-                                  {y.operationalStatus ? (
-                                    <span
-                                      className={`ml-1 rounded border px-1 py-0.5 text-[10px] font-semibold ${
-                                        operationalStatusPresentation(y.operationalStatus).className
-                                      }`}
-                                    >
-                                      {operationalStatusPresentation(y.operationalStatus).label}
-                                    </span>
-                                  ) : null}
+                                  {(() => {
+                                    const badge = mergedPolicyStatusPresentation(
+                                      y.renewalStatus,
+                                      y.operationalStatus,
+                                    );
+                                    if (badge.label === "—") return null;
+                                    return (
+                                      <span
+                                        className={`ml-1.5 rounded border px-1 py-0.5 text-[10px] font-semibold ${badge.className}`}
+                                      >
+                                        {badge.label}
+                                      </span>
+                                    );
+                                  })()}
                                 </Button>
                               ))}
                             </div>
